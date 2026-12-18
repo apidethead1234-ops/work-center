@@ -1,0 +1,5 @@
+const CACHE='work-center-launch-v1';
+const ASSETS=['./','./index.html','./offline.html','./style.css','./app.js','./manifest.webmanifest','./offline.webmanifest','./online-180.png','./online-192.png','./online-512.png','./offline-180.png','./offline-192.png','./offline-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('work-center-launch-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;const u=new URL(e.request.url),scope=new URL(self.registration.scope);if(!u.pathname.startsWith(scope.pathname))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>e.request.mode==='navigate'?caches.match(u.pathname.endsWith('/offline.html')?new URL('offline.html',scope).href:scope.href):Response.error())))});
