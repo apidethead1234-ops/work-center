@@ -1,0 +1,88 @@
+name: Seasonal mobile QA
+on:
+  push:
+    branches: [ny2570-mobile-staging]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: work-center
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: apidethead1234-ops/draftcraft-3d-student
+          ref: f80fe775972e6ea7f844016d41ea0eb06d59451a
+          path: draftcraft
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: apidethead1234-ops/drawing-library-m3-m5
+          ref: 7e15e813a95c2825228569ee8b31bee394ba5026
+          path: drawing
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install official Playwright browsers
+        run: |
+          npm install --no-save playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+      - name: Run mobile layout and festival regression with no production network access
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/mobileqa-server.log 2>&1 &
+          cat > mobileqa.cjs <<'JS'
+          const {chromium,webkit,devices}=require('playwright');
+          const assert=require('node:assert/strict');
+          const targets=['work-center/index.html','work-center/offline.html','draftcraft/index.html','drawing/index.html'];
+          const dates=[
+            ['2026-12-28T09:00:00+07:00','newyear','สวัสดีปีใหม่ 2570'],
+            ['2027-04-13T09:00:00+07:00','songkran','สุขสันต์วันสงกรานต์'],
+            ['2027-02-22T09:00:00+07:00',null,''],
+            ['2027-12-28T09:00:00+07:00','newyear','สวัสดีปีใหม่ 2571']
+          ];
+          const profiles=[
+            ['Chromium 320px',chromium,{viewport:{width:320,height:690},isMobile:true,hasTouch:true,deviceScaleFactor:2}],
+            ['Pixel 7',chromium,devices['Pixel 7']],
+            ['iPhone 13',webkit,devices['iPhone 13']],
+            ['iPad Mini',webkit,devices['iPad Mini']],
+            ['Desktop',chromium,{viewport:{width:1280,height:800},hasTouch:false}]
+          ];
+          (async()=>{
+            let pass=0,fail=0;
+            for(const [name,engine,profile] of profiles){
+              const browser=await engine.launch({headless:true});
+              for(const target of targets)for(const [date,id,label] of dates){
+                const context=await browser.newContext({...profile,timezoneId:'Asia/Bangkok',serviceWorkers:'block'});
+                await context.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8765/')||r.request().url().startsWith('data:')?r.continue():r.abort());
+                await context.addInitScript(t=>{Date.now=()=>t},Date.parse(date));
+                const page=await context.newPage();
+                try{
+                  const resp=await page.goto('http://127.0.0.1:8765/'+target,{waitUntil:'domcontentloaded',timeout:20000});
+                  assert(resp&&resp.ok(),'local page did not load');
+                  await page.locator('.ka-festival-greeting').waitFor({state:'attached'});
+                  const state=await page.evaluate(()=>{
+                    const e=document.querySelector('.ka-festival-greeting'),s=getComputedStyle(e),r=e.getBoundingClientRect();
+                    return {festival:document.documentElement.dataset.kaFestival||null,visible:s.display!=='none'&&!e.hidden,text:e.textContent,width:document.documentElement.clientWidth,scroll:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),badgeRight:r.right,badgeLeft:r.left,heading:!!document.querySelector('h1'),viewport:!!document.querySelector('meta[name=viewport]')};
+                  });
+                  assert.equal(state.festival,id,'wrong festival');
+                  assert.equal(state.visible,!!id,'wrong greeting visibility');
+                  if(id){assert.equal(state.text,label);assert(state.badgeLeft>=-2&&state.badgeRight<=state.width+2,'greeting clipped')}
+                  assert(state.heading&&state.viewport,'page structure or viewport missing');
+                  assert(state.width<=profile.viewport.width+2,'viewport forced wider');
+                  assert(state.scroll<=state.width+2,'document horizontal overflow: '+state.scroll+' > '+state.width);
+                  console.log('PASS',name,target,date,JSON.stringify(state));pass++;
+                }catch(e){console.log('FAIL',name,target,date,e.message);fail++}
+                finally{await context.close()}
+              }
+              await browser.close()
+            }
+            console.log('RESULT',JSON.stringify({pass,fail}));if(fail)process.exitCode=1
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node mobileqa.cjs
