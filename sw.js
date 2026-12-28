@@ -1,4 +1,4 @@
-const CACHE='work-center-launch-v3';
+const CACHE='work-center-launch-v4';
 const ASSETS=['./','./index.html','./offline.html','./style.css','./app.js','./manifest.webmanifest','./offline.webmanifest','./online-180.png','./online-192.png','./online-512.png','./offline-180.png','./offline-192.png','./offline-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const entries=await Promise.all(ASSETS.map(async path=>{
