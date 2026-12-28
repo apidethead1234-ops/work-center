@@ -1,4 +1,4 @@
-/* Kru Apidet | Festival motion 1.1 — rendered locally, no requests */
+/* Kru Apidet | Festival motion 1.2 — rendered locally, no requests */
 (function(){
 'use strict';
 const doc=document,root=doc.documentElement;
@@ -88,23 +88,9 @@ function mount(){
    oval(0,1,22,3,'#56ba7c');g.restore();
   }
  }
- function wish(t){
-  if(reduce.matches)return;
-  const phase=t%17.4;
-  if(phase>2.4)return;
-  const size=Math.min(27,Math.max(16,w*.045)),f=phase/2.4;
-  g.save();
-  g.font='italic bold '+size+'px Georgia, serif';
-  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  g.globalAlpha=.94*Math.sin(Math.PI*f);
-  g.translate(w>620?w-155:w*.5,Math.min(h*.35,52)-f*42);
-  g.shadowColor='#ffaf28';g.shadowBlur=7;
-  g.strokeStyle='#68350e';g.lineWidth=2;g.strokeText('Happy New Year',0,0,w*.9);
-  g.fillStyle='#ffe7a0';g.fillText('Happy New Year',0,0,w*.9);g.restore();
- }
  function draw(t){
   g.clearRect(0,0,w,h);g.globalAlpha=1;
-  if(kind==='newyear'){burst(t+.72,0);burst(t+.54,1);if(w>620)burst(t+3.85,2);wish(t)}
+  if(kind==='newyear'){burst(t+.72,0);burst(t+.54,1);if(w>620)burst(t+3.85,2)}
   if(kind==='christmas')snow(t);
   if(kind==='chinese')lanterns(t);
   if(kind==='songkran')drops(t);
