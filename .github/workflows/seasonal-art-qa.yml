@@ -1,0 +1,75 @@
+name: Seasonal artwork QA (staging only)
+on:
+  push:
+    branches: ['kl/seasonal-art-launcher-20261228']
+permissions:
+  contents: read
+jobs:
+  artwork:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      TEST_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps "$TEST_BROWSER"
+      - name: Check all calendar states and actual rendered assets
+        run: |
+          mkdir -p screenshots
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/season-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          node <<'NODE'
+          const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
+          const base='http://127.0.0.1:8765/', engine=process.env.TEST_BROWSER;
+          const dates=[
+            ['2026-12-27T17:00:00Z','newyear'],['2027-01-09T05:00:00Z','children'],
+            ['2027-01-16T05:00:00Z','teacher'],['2027-02-06T05:00:00Z','chinese'],
+            ['2027-02-14T05:00:00Z','valentine'],['2027-04-13T05:00:00Z','songkran'],
+            ['2027-06-05T05:00:00Z','environment'],['2027-08-12T05:00:00Z','mother'],
+            ['2027-10-31T05:00:00Z','halloween'],['2027-11-13T05:00:00Z','loy'],
+            ['2027-12-05T05:00:00Z','father'],['2027-12-25T05:00:00Z','christmas'],
+            ['2027-12-28T05:00:00Z','newyear'],['2028-01-11T05:00:00Z',null],
+            ['2027-06-15T05:00:00Z',null]];
+          (async()=>{
+            const b=await ({chromium,webkit})[engine].launch();
+            let total=0; const shapes=new Set();
+            try{
+              for(const [width,height] of [[280,653],[390,844],[768,1024],[1280,800]]){
+                const ctx=await b.newContext({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block',timezoneId:'Asia/Bangkok'});
+                await ctx.route('**/*',r=>r.request().url().startsWith(base)||r.request().url().startsWith('data:')?r.continue():r.abort());
+                const page=await ctx.newPage();
+                for(const path of ['index.html','offline.html'])for(const [date,id] of dates){
+                  await page.clock.setFixedTime(new Date(date));
+                  const res=await page.goto(base+path,{waitUntil:'domcontentloaded'});assert(res.ok());
+                  const state=await page.evaluate(()=>{
+                    const html=document.documentElement,art=document.querySelector('.ka-festival-art'),r=art.getBoundingClientRect(),s=getComputedStyle(art);
+                    return {id:html.dataset.kaFestival||null,hidden:art.hidden,visible:s.display!=='none'&&!art.hidden,shape:art.querySelector('svg')?.innerHTML||'',aria:art.getAttribute('aria-hidden'),pointer:s.pointerEvents,badge:!!document.querySelector('.ka-festival-greeting'),text:art.textContent,scroll:html.scrollWidth,width:html.clientWidth,left:r.left,right:r.right};
+                  });
+                  assert.equal(state.id,id);assert.equal(state.visible,!!id);assert.equal(state.hidden,!id);assert.equal(state.badge,false);assert.equal(state.text,'');assert.equal(state.aria,'true');assert(state.scroll<=state.width+2,JSON.stringify(state));
+                  if(id){assert(state.shape.length>10);assert.equal(state.pointer,'none');assert(state.left>=-2&&state.right<=width+2);shapes.add(state.shape);}
+                  else assert.equal(state.shape,'');
+                  if(engine==='chromium'&&width===390&&path==='index.html'&&id)await page.screenshot({path:'screenshots/'+id+'.png'});
+                  total++;
+                }
+                await ctx.close();
+              }
+              assert.equal(shapes.size,12);console.log('PASS '+engine+' '+total+' all-season render checks, 12 distinct graphics');
+            }finally{await b.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chromium'
+        with:
+          name: festival-artwork-screenshots
+          path: screenshots
+          retention-days: 2

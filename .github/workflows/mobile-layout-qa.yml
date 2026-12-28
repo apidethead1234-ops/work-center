@@ -1,7 +1,7 @@
 name: Mobile layout QA (staging only)
 on:
   push:
-    branches: ['kl/mobile-layout-20261228-r2']
+    branches: ['kl/mobile-layout-20261228-r2','kl/seasonal-art-launcher-20261228']
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,11 +41,11 @@ jobs:
             const result=await page.evaluate(()=>{
               const w=document.documentElement.clientWidth;
               const bad=[];
-              const greeting=document.querySelector('.ka-festival-greeting');
-              if(greeting&&window.__qaMode==='festival'&&document.documentElement.dataset.kaFestival!=='newyear')bad.push('New Year greeting missing');
+              const greeting=document.querySelector('.ka-festival-art');
+              if(greeting&&window.__qaMode==='festival'&&document.documentElement.dataset.kaFestival!=='newyear')bad.push('New Year decoration missing');
               if(greeting&&window.__qaMode==='normal'&&document.documentElement.dataset.kaFestival)bad.push('Unexpected festival');
               if(document.documentElement.scrollWidth>w+2)bad.push('document width='+document.documentElement.scrollWidth+' > '+w);
-              for(const e of document.querySelectorAll('button,a,h1,h2,h3,label,summary,input,select,[role="status"],.ka-festival-greeting')){
+              for(const e of document.querySelectorAll('button,a,h1,h2,h3,label,summary,input,select,[role="status"],.ka-festival-art')){
                 if(!e.getClientRects().length||e.closest('[hidden]')||e.closest('dialog:not([open])')||e.closest('.stage,.surface'))continue;
                 const s=getComputedStyle(e),r=e.getBoundingClientRect();
                 if(s.visibility==='hidden'||r.width<2||r.height<2||r.bottom<0)continue;
