@@ -1,8 +1,7 @@
-/* Kru Apidet | Festival motion 1.0 — rendered locally, no requests */
+/* Kru Apidet | Festival motion 1.1 — rendered locally, no requests */
 (function(){
 'use strict';
 const doc=document,root=doc.documentElement;
-const palette={newyear:['#fff1cb','#604015','#d9aa49'],chinese:['#ffebe9','#8a2226','#d95b50'],songkran:['#dcf5f8','#135570','#42b7d1'],loy:['#f3e8ff','#513478','#b58bdc'],christmas:['#e6f3e8','#285c38','#6d9c78']};
 const loy={2026:24,2027:13,2028:1,2029:20,2030:9,2031:28,2032:17,2033:6,2034:25,2035:15,2036:3};
 const lunar={2026:[2,17],2027:[2,6],2028:[1,26],2029:[2,13],2030:[2,3],2031:[1,23],2032:[2,11],2033:[1,31],2034:[2,19],2035:[2,8],2036:[1,28]};
 function occasion(now){
@@ -17,10 +16,8 @@ function occasion(now){
 function mount(){
  if(doc.getElementById('ka-motion-style'))return;
  const style=doc.createElement('style');style.id='ka-motion-style';
- style.textContent='#ka-motion{position:fixed!important;inset:0 0 auto!important;pointer-events:none!important;user-select:none!important;z-index:9998!important;background:transparent!important;border:0!important;margin:0!important;padding:0!important;max-width:100vw!important;max-height:100vh!important;box-shadow:none!important;transform:none!important} .ka-ny-line{display:none!important}html[data-ka-festival=newyear] .ka-ny-line{display:block!important;width:fit-content!important;max-width:100%!important;height:auto!important;pointer-events:none!important;white-space:normal!important;overflow-wrap:normal!important;font:italic 700 clamp(14px,2vw,22px)/1.15 Georgia,serif!important;letter-spacing:.01em!important;text-transform:none!important;color:#ffe39b!important;-webkit-text-stroke:.3px #88410b;text-shadow:0 1px 1px #572008,0 0 3px #552509,0 0 8px #f1aa4266!important;background:transparent!important;border:0!important;margin:2px 0!important;padding:0!important;flex:none} @media print{#ka-motion,html[data-ka-festival=newyear] .ka-ny-line{display:none!important}}';
+ style.textContent='#ka-motion{position:fixed!important;inset:0 0 auto!important;pointer-events:none!important;user-select:none!important;z-index:9998!important;background:transparent!important;border:0!important;margin:0!important;padding:0!important;max-width:100vw!important;max-height:100vh!important;box-shadow:none!important;transform:none!important} @media print{#ka-motion{display:none!important}}';
  doc.head.appendChild(style);
- let line=doc.querySelector('.ka-ny-line');
- if(!line){const host=doc.querySelector('#heading,header h1');if(host){line=doc.createElement('span');line.className='ka-ny-line';if(host.id==='heading')host.after(line);else host.appendChild(line)}}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),tau=Math.PI*2;
  let kind=null,c=null,g=null,w=0,h=0,raf=0,start=0,last=-100;
  const sin=Math.sin,cos=Math.cos;
@@ -91,9 +88,23 @@ function mount(){
    oval(0,1,22,3,'#56ba7c');g.restore();
   }
  }
+ function wish(t){
+  if(reduce.matches)return;
+  const phase=t%17.4;
+  if(phase>2.4)return;
+  const size=Math.min(27,Math.max(16,w*.045)),f=phase/2.4;
+  g.save();
+  g.font='italic bold '+size+'px Georgia, serif';
+  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  g.globalAlpha=.94*Math.sin(Math.PI*f);
+  g.translate(w>620?w-155:w*.5,Math.min(h*.35,52)-f*42);
+  g.shadowColor='#ffaf28';g.shadowBlur=7;
+  g.strokeStyle='#68350e';g.lineWidth=2;g.strokeText('Happy New Year',0,0,w*.9);
+  g.fillStyle='#ffe7a0';g.fillText('Happy New Year',0,0,w*.9);g.restore();
+ }
  function draw(t){
   g.clearRect(0,0,w,h);g.globalAlpha=1;
-  if(kind==='newyear'){burst(t+.72,0);burst(t+.54,1);if(w>620)burst(t+3.85,2)}
+  if(kind==='newyear'){burst(t+.72,0);burst(t+.54,1);if(w>620)burst(t+3.85,2);wish(t)}
   if(kind==='christmas')snow(t);
   if(kind==='chinese')lanterns(t);
   if(kind==='songkran')drops(t);
@@ -108,10 +119,8 @@ function mount(){
   cancelAnimationFrame(raf);
   const k=occasion(Date.now());
   if(k!==kind){
-   kind=k;root.classList.toggle('ka-festival',!!k);
+   kind=k;
    if(k)root.dataset.kaFestival=k;else delete root.dataset.kaFestival;
-   ['bg','ink','accent'].forEach((key,i)=>{const prop='--ka-festival-'+key;if(k)root.style.setProperty(prop,palette[k][i]);else root.style.removeProperty(prop)});
-   if(line)line.textContent=k==='newyear'?'Happy New Year':'';
    if(c)c.remove();c=null;g=null;
    if(k){c=doc.createElement('canvas');c.id='ka-motion';c.setAttribute('aria-hidden','true');doc.body.appendChild(c);g=c.getContext('2d');if(!g){c.remove();c=null;return}fit()}
    start=performance.now();last=-100;
