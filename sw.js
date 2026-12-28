@@ -1,4 +1,4 @@
-const CACHE='work-center-launch-v8';
+const CACHE='work-center-launch-v9';
 const ASSETS=['./','./index.html','./offline.html','./style.css','./app.js','./manifest.webmanifest','./offline.webmanifest','./online-180.png','./online-192.png','./online-512.png','./offline-180.png','./offline-192.png','./offline-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const entries=await Promise.all(ASSETS.map(async path=>{
@@ -6,7 +6,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     url.searchParams.set('ka-release',CACHE);
     const response=await fetch(url,{cache:'no-store'});
     if(!response.ok)throw Error('Incomplete cache: '+path);
-    if((path==='./'||path.endsWith('.html'))&&!(await response.clone().text()).includes('ka-season-motion'))throw Error('Stale HTML');
+    if((path==='./'||path.endsWith('.html'))&&!(await response.clone().text()).includes('Festival motion 1.1'))throw Error('Stale HTML');
     return [new URL(path,self.registration.scope).href,response];
   }));
   const cache=await caches.open(CACHE);
