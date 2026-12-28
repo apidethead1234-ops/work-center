@@ -17,47 +17,36 @@ button,a.btn{touch-action:manipulation}
 </style><script id="ka-festival-clock">/* Kru Apidet • Seasonal UI calendar. Local-only, no student data or network. */
 (function (root) {
   'use strict';
+  // Kru Apidet • Major festivals only. Use Thailand time on all devices.
   const PALETTES = {
-    newyear:['#fff1cb','#604015','#d9aa49'], children:['#e1f5ff','#18466f','#459ccc'],
-    teacher:['#e8eefc','#263e85','#7c92cc'], chinese:['#ffebe9','#8a2226','#d95b50'],
-    valentine:['#fce9f1','#8a285b','#d680aa'], songkran:['#dcf5f8','#135570','#42b7d1'],
-    environment:['#e1f4e5','#245d39','#79b785'], mother:['#e2efff','#19497a','#6ba9e4'],
-    halloween:['#ffedda','#793e19','#e2954f'], loy:['#f3e8ff','#513478','#b58bdc'],
-    father:['#fff5d6','#69571d','#c9ac4b'], christmas:['#e6f3e8','#285c38','#6d9c78']
+    newyear:['#fff1cb','#604015','#d9aa49'],
+    chinese:['#ffebe9','#8a2226','#d95b50'],
+    songkran:['#dcf5f8','#135570','#42b7d1'],
+    loy:['#f3e8ff','#513478','#b58bdc'],
+    christmas:['#e6f3e8','#285c38','#6d9c78']
   };
   const LOY = {2026:24,2027:13,2028:1,2029:20,2030:9,2031:28,2032:17,2033:6,2034:25,2035:15,2036:3};
   const CNY={2026:[2,17],2027:[2,6],2028:[1,26],2029:[2,13],2030:[2,3],2031:[1,23],2032:[2,11],2033:[1,31],2034:[2,19],2035:[2,8],2036:[1,28]};
-  // Thai lunar dates are forecast estimates, reviewed through 2036 for Loy Krathong.
-  // Outside the known table, do not guess.
   function selectFestival(now) {
     const date = new Date(now + 7*60*60*1000);
     const year=date.getUTCFullYear(), month=date.getUTCMonth()+1, day=date.getUTCDate();
     const md=month*100+day;
-    let id='', title='';
-    const choose=(key,label)=>{id=key;title=label};
-    if (md>=1228 || md<=110) choose('newyear','สวัสดีปีใหม่ '+(year+543+(month===12?1:0)));
-    else if (md>=1223&&md<=1225) choose('christmas','สุขสันต์วันคริสต์มาส');
-    else if (md===116) choose('teacher','วันครู');
-    
-    else if (md>=212&&md<=214) choose('valentine','สุขสันต์วันแห่งความรัก');
-    else if (md>=411&&md<=416) choose('songkran','สุขสันต์วันสงกรานต์');
-    else if (md===605) choose('environment','วันสิ่งแวดล้อมโลก');
-    else if (md===812) choose('mother','วันแม่แห่งชาติ');
-    else if (md>=1029&&md<=1031) choose('halloween','สุขสันต์วันฮาโลวีน');
-    else if (month===11&&LOY[year]!==undefined&&Math.abs(day-LOY[year])<=1) choose('loy','สุขสันต์วันลอยกระทง');
-    else if (md===1205) choose('father','วันพ่อแห่งชาติ');
-    if (month===1&&day>=8&&day<=14&&date.getUTCDay()===6) choose('children','สุขสันต์วันเด็ก');
-    // Published Chinese New Year dates avoid browser lunar-calendar edge cases.
+    let id='';
+    if (md>=1228 || md<=110) id='newyear';
+    else if (md>=411 && md<=416) id='songkran';
+    else if (month===11 && LOY[year]!==undefined && Math.abs(day-LOY[year])<=1) id='loy';
+    else if (md>=1223 && md<=1225) id='christmas';
     if (CNY[year]) {
-      const [m,d]=CNY[year], diff=(Date.UTC(year,month-1,day)-Date.UTC(year,m-1,d))/86400000;
-      if (diff>=-1&&diff<=2) choose('chinese','สุขสันต์วันตรุษจีน');
+      const [m,d]=CNY[year];
+      const diff=(Date.UTC(year,month-1,day)-Date.UTC(year,m-1,d))/86400000;
+      if (diff>=-1 && diff<=2) id='chinese';
     }
-    return id?{id,title,colors:PALETTES[id]}:null;
+    return id?{id,colors:PALETTES[id]}:null;
   }
   if (typeof module==='object'&&module.exports) module.exports={selectFestival};
   if (!root || !root.document) return;
   const doc=root.document;
-  const ART={"newyear":"<path d=\"M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3\"/><path d=\"m12 8 1.3 2.7 3 .4-2.1 2.1.5 3-2.7-1.4L9.3 16l.5-3-2.1-2.1 3-.4z\" fill=\"var(--ka-festival-accent)\"/>","children":"<path d=\"m12 2 7 8-7 8-7-8z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M5 10h14M12 2v16c0 2 4 0 3 3s-3 1-3 1\"/><path d=\"m13 19 4-2v4z\" fill=\"currentColor\"/>","teacher":"<path d=\"M12 6Q7 3 3 5v14q5-2 9 1 4-3 9-1V5q-4-2-9 1z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M12 6v14M6 9l4 1M6 13l4 1m4-4 4-1m-4 5 4-1\"/>","chinese":"<path d=\"M9 4h6M12 2v2M8 20h8M12 20v2\"/><ellipse cx=\"12\" cy=\"12\" rx=\"8\" ry=\"7\" fill=\"var(--ka-festival-accent)\"/><path d=\"M9 5q-4 7 0 14m6-14q4 7 0 14M12 5v14\"/>","valentine":"<path d=\"M12 21 3.8 13A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 8.2 7z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M6 9q0-2 2-2\"/>","songkran":"<path d=\"M12 3c-3 5-6 8-6 12a6 6 0 0 0 12 0c0-4-3-7-6-12z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M3 5v4M1 7h4m16-2v4m-2-2h4M9 15c0 2 1 3 3 3\"/>","environment":"<path d=\"M3 19Q1 3 21 3q2 17-14 17z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M3 22 16 9M8 17v-5m4 1h5\"/>","mother":"<path d=\"M12 21V13m0 7-5-4m5 3 5-4\"/><path d=\"M12 6C6-1 1 8 8 10c-3 6 5 9 7 3 7 2 10-6 3-7 1-6-6-7-6 0Z\" fill=\"var(--ka-festival-accent)\"/><circle cx=\"12\" cy=\"9\" r=\"2\" fill=\"currentColor\"/>","halloween":"<path d=\"M12 5q-1-3 3-3M12 5C-2-2-2 23 12 21 26 23 26-2 12 5Z\" fill=\"var(--ka-festival-accent)\"/><path d=\"m5 11 4-3 1 4zm14 0-4-3-1 4zm-13 4 3 3 3-2 3 2 3-3\"/>","loy":"<path d=\"m3 15 4-5 5 4 5-4 4 5-4 5H7z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M12 14V8m0-1c-4-2 0-5 0-5s4 4 0 5M2 22q3-2 6 0t6 0 6 0\"/>","father":"<path d=\"m3 7 5 4 4-7 4 7 5-4-2 11H5z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M5 21h14M12 14v2\"/>","christmas":"<path d=\"m12 3-7 8h4l-6 7h18l-6-7h4z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M12 18v4m0-20v2M8 14h.01M16 14h.01M12 9h.01\"/>"};
+  const ART={"newyear":"<path d=\"M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3\"/><path d=\"m12 8 1.3 2.7 3 .4-2.1 2.1.5 3-2.7-1.4L9.3 16l.5-3-2.1-2.1 3-.4z\" fill=\"var(--ka-festival-accent)\"/>","chinese":"<path d=\"M9 4h6M12 2v2M8 20h8M12 20v2\"/><ellipse cx=\"12\" cy=\"12\" rx=\"8\" ry=\"7\" fill=\"var(--ka-festival-accent)\"/><path d=\"M9 5q-4 7 0 14m6-14q4 7 0 14M12 5v14\"/>","songkran":"<path d=\"M12 3c-3 5-6 8-6 12a6 6 0 0 0 12 0c0-4-3-7-6-12z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M3 5v4M1 7h4m16-2v4m-2-2h4M9 15c0 2 1 3 3 3\"/>","loy":"<path d=\"m3 15 4-5 5 4 5-4 4 5-4 5H7z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M12 14V8m0-1c-4-2 0-5 0-5s4 4 0 5M2 22q3-2 6 0t6 0 6 0\"/>","christmas":"<path d=\"m12 3-7 8h4l-6 7h18l-6-7h4z\" fill=\"var(--ka-festival-accent)\"/><path d=\"M12 18v4m0-20v2M8 14h.01M16 14h.01M12 9h.01\"/>"};
   let last='';
   function refresh(){
     const event=selectFestival(Date.now());
