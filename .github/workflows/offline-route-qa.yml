@@ -1,0 +1,62 @@
+name: Work Center offline route QA
+on:
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'sw.js'
+      - '.github/workflows/offline-route-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline-route:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check cached launch and connection recovery
+        run: |
+          python -m http.server 8764 --bind 127.0.0.1 >/tmp/launcher.log 2>&1 &
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import time, urllib.request
+          origin='http://127.0.0.1:8764/'
+          for i in range(20):
+            try:
+              urllib.request.urlopen(origin,timeout=2).close()
+              break
+            except OSError:
+              time.sleep(.5)
+          count=0
+          with sync_playwright() as p:
+            browser=p.chromium.launch()
+            for name,width,height in [('iPhone viewport',390,844),('iPad viewport',820,1180),('desktop',1280,800)]:
+              c=browser.new_context(viewport={'width':width,'height':height})
+              page=c.new_page()
+              page.goto(origin)
+              page.wait_for_function("!!navigator.serviceWorker.controller",timeout=30000)
+              primary=page.locator('#onlineLink').get_attribute('href')
+              assert primary.startswith('https://script.google.com/macros/s/'); count+=1
+              for _ in range(5):
+                c.set_offline(True)
+                page.wait_for_function("document.querySelector('#onlineLink').getAttribute('href')==='./offline.html'")
+                assert page.locator('#onlineLink').inner_text()=='เปิดทางเข้าสำรองออฟไลน์'; count+=1
+                page.locator('#onlineLink').click()
+                page.wait_for_url('**/offline.html')
+                assert page.get_by_role('heading',name='เปิดระบบออฟไลน์',exact=True).is_visible(); count+=1
+                page.get_by_role('link',name='กลับหน้าออนไลน์',exact=True).click()
+                page.wait_for_url(origin)
+                assert page.locator('#onlineLink').get_attribute('href')=='./offline.html'; count+=1
+                c.set_offline(False)
+                page.wait_for_function("primary=>document.querySelector('#onlineLink').getAttribute('href')===primary",arg=primary)
+                assert page.locator('#onlineLink').inner_text()=='เปิดระบบออนไลน์'; count+=1
+              c.close()
+              print(name,'passed')
+            browser.close()
+          print(f'{count}/{count} browser route assertions passed (no production requests or student data)')
+          PY

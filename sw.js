@@ -1,4 +1,4 @@
-const CACHE='work-center-launch-v10';
+const CACHE='work-center-launch-v11';
 const ASSETS=['./','./index.html','./offline.html','./style.css','./app.js','./manifest.webmanifest','./offline.webmanifest','./online-180.png','./online-192.png','./online-512.png','./offline-180.png','./offline-192.png','./offline-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const entries=await Promise.all(ASSETS.map(async path=>{
@@ -7,6 +7,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     const response=await fetch(url,{cache:'no-store'});
     if(!response.ok)throw Error('Incomplete cache: '+path);
     if((path==='./'||path.endsWith('.html'))&&!(await response.clone().text()).includes('Festival motion 1.2'))throw Error('Stale HTML');
+    if(path==='./app.js'&&!(await response.clone().text()).includes('เปิดทางเข้าสำรองออฟไลน์'))throw Error('Stale launcher');
     return [new URL(path,self.registration.scope).href,response];
   }));
   const cache=await caches.open(CACHE);
