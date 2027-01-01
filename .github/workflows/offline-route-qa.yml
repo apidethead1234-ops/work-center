@@ -80,7 +80,7 @@ jobs:
                 assert page.locator('#offlineHelp').is_visible(); count+=1
                 assert page.locator('#open').inner_text()=='เปิดทางเข้าสำรองออฟไลน์'; count+=1
                 page.locator('#open').click()
-                page.wait_for_url('**/#offlineHelp')
+                page.wait_for_function("location.hash==='#offlineHelp'")
                 assert page.locator('#offlineHelp').is_visible(); count+=1
                 page.goto(origin+'work-v3/?offline-check=1')
                 assert page.locator('#offlineHelp').is_visible(); count+=1
