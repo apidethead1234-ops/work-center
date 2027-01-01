@@ -4,6 +4,8 @@ on:
     paths:
       - 'app.js'
       - 'sw.js'
+      - 'work-v3/index.html'
+      - 'work-v3/sw.js'
       - '.github/workflows/offline-route-qa.yml'
 permissions:
   contents: read
@@ -57,6 +59,51 @@ jobs:
                 assert page.locator('#onlineLink').inner_text()=='เปิดระบบออนไลน์'; count+=1
               c.close()
               print(name,'passed')
+            # Installed-icon launcher: test a fresh cache, genuine browser offline
+            # state, reload while offline, connection return, and same backup sheet.
+            import re
+            from pathlib import Path
+            canonical=re.search(r'href="(https://docs\.google\.com/spreadsheets/d/[^"]+)"',Path('offline.html').read_text()).group(1)
+            for name,width,height in [('iPhone viewport',390,844),('iPad viewport',820,1180),('desktop',1280,800)]:
+              c=browser.new_context(viewport={'width':width,'height':height})
+              c.route('https://**/*',lambda route: route.abort())
+              page=c.new_page()
+              page.goto(origin+'work-v3/')
+              page.wait_for_function("!!navigator.serviceWorker.controller",timeout=30000)
+              primary=page.locator('#open').get_attribute('href')
+              assert primary.startswith('https://script.google.com/macros/s/'); count+=1
+              assert page.locator('#offlineSheet').get_attribute('href')==canonical; count+=1
+              assert page.locator('#offlineHelp').is_hidden(); count+=1
+              for _ in range(5):
+                c.set_offline(True)
+                page.wait_for_function("document.querySelector('#open').getAttribute('href')==='#offlineHelp'")
+                assert page.locator('#offlineHelp').is_visible(); count+=1
+                assert page.locator('#open').inner_text()=='เปิดทางเข้าสำรองออฟไลน์'; count+=1
+                page.locator('#open').click()
+                page.wait_for_url('**/#offlineHelp')
+                assert page.locator('#offlineHelp').is_visible(); count+=1
+                page.goto(origin+'work-v3/?offline-check=1')
+                assert page.locator('#offlineHelp').is_visible(); count+=1
+                assert page.locator('#offlineSheet').get_attribute('href')==canonical; count+=1
+                c.set_offline(False)
+                page.wait_for_function("primary=>document.querySelector('#open').getAttribute('href')===primary",arg=primary)
+                assert page.locator('#offlineHelp').is_hidden(); count+=1
+                assert page.locator('#offlineEntry').get_attribute('href')=='../offline.html'; count+=1
+              # Simulated iOS standalone flag: launch offline from the cached shell.
+              c.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
+              c.set_offline(True)
+              page.goto(origin+'work-v3/')
+              assert page.locator('#offlineHelp').is_visible(); count+=1
+              assert page.url.startswith(origin+'work-v3/'); count+=1
+              c.set_offline(False)
+              # Intercept only the production navigation; no real request or write.
+              c.route('https://script.google.com/**',lambda route: route.fulfill(status=200,body='SIMULATED ONLINE DESTINATION'))
+              page.goto(origin+'work-v3/')
+              page.wait_for_url('https://script.google.com/**')
+              assert page.url==primary; count+=1
+              assert page.locator('body').inner_text()=='SIMULATED ONLINE DESTINATION'; count+=1
+              c.close()
+              print(name,'installed-icon route passed')
             browser.close()
           print(f'{count}/{count} browser route assertions passed (no production requests or student data)')
           PY
